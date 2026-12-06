@@ -26,5 +26,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+      - run: python -m pip install "homeassistant==2026.12.0"
+      - name: Import integration on minimum Home Assistant version
+        run: >-
+          python -c "import custom_components.global_connect.config_flow;
+          import custom_components.global_connect.serial_discovery"
       - run: python -m unittest discover -s tests -v
 

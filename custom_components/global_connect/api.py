@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-import logging
 from typing import Final
 
 from .models import (
+    SERIAL_BAUDRATE_MAX,
+    SERIAL_BAUDRATE_MIN,
+    SERIAL_FLOW_CONTROLS,
+    SERIAL_PARITIES,
+    SERIAL_STOP_BITS,
     Capability,
     IrMode,
     ReceivedIrCode,
@@ -160,7 +165,7 @@ class GlobalConnectClient:
             writer.close()
             try:
                 await asyncio.wait_for(writer.wait_closed(), timeout=1)
-            except (TimeoutError, OSError):
+            except TimeoutError, OSError:
                 pass
         self._fail_pending(GlobalConnectConnectionError("Connection closed"))
         self._set_connected(False)
@@ -216,17 +221,58 @@ class GlobalConnectClient:
             if not 1 <= period_ms <= 4_294_967_295:
                 raise ValueError("Relay period must be between 1 and 4294967295 ms")
             command = f"{command},{period_ms}"
-        line = (
-            await self._async_request(command, prefixes=(f"state,{module}:{port},",))
-        )[0]
+        line = (await self._async_request(command, prefixes=(f"state,{module}:{port},",)))[0]
         return parse_state(line)[2]
 
     async def async_get_serial_configuration(self) -> SerialConfiguration:
         """Return serial module configuration."""
-        line = (
-            await self._async_request("get_SERIAL,1:1", prefixes=("SERIAL,1:1,",))
-        )[0]
+        line = (await self._async_request("get_SERIAL,1:1", prefixes=("SERIAL,1:1,",)))[0]
         return parse_serial_configuration(line)
+
+    async def async_set_serial_configuration(
+        self,
+        configuration: SerialConfiguration,
+    ) -> SerialConfiguration:
+        """Set and return the confirmed serial module configuration."""
+        if (
+            isinstance(configuration.baudrate, bool)
+            or not isinstance(configuration.baudrate, int)
+            or not SERIAL_BAUDRATE_MIN <= configuration.baudrate <= SERIAL_BAUDRATE_MAX
+        ):
+            raise ValueError(
+                f"Serial baud rate must be between {SERIAL_BAUDRATE_MIN} and {SERIAL_BAUDRATE_MAX}"
+            )
+        if configuration.flow_control not in SERIAL_FLOW_CONTROLS:
+            raise ValueError("Unsupported serial flow control")
+        if configuration.parity not in SERIAL_PARITIES:
+            raise ValueError("Unsupported serial parity")
+        if configuration.stop_bits is not None and configuration.stop_bits not in SERIAL_STOP_BITS:
+            raise ValueError("Unsupported serial stop bits")
+
+        command = ",".join(
+            (
+                "set_SERIAL",
+                "1:1",
+                str(configuration.baudrate),
+                configuration.flow_control,
+                configuration.parity,
+            )
+        )
+        if configuration.stop_bits is not None:
+            command = f"{command},{configuration.stop_bits}"
+        line = (await self._async_request(command, prefixes=("SERIAL,1:1,",)))[0]
+        confirmed = parse_serial_configuration(line)
+        if (
+            confirmed.baudrate != configuration.baudrate
+            or confirmed.flow_control != configuration.flow_control
+            or confirmed.parity != configuration.parity
+            or (
+                configuration.stop_bits is not None
+                and confirmed.stop_bits != configuration.stop_bits
+            )
+        ):
+            raise GlobalConnectProtocolError(line)
+        return confirmed
 
     async def async_send_ir(
         self,
@@ -357,14 +403,10 @@ class GlobalConnectClient:
                 return await asyncio.wait_for(future, timeout=self.timeout)
             except TimeoutError as err:
                 self._writer.close()
-                raise GlobalConnectConnectionError(
-                    f"Timed out waiting for {command}"
-                ) from err
+                raise GlobalConnectConnectionError(f"Timed out waiting for {command}") from err
             except (ConnectionError, OSError) as err:
                 self._writer.close()
-                raise GlobalConnectConnectionError(
-                    f"Connection failed during {command}"
-                ) from err
+                raise GlobalConnectConnectionError(f"Connection failed during {command}") from err
             finally:
                 if self._pending is pending:
                     self._pending = None
@@ -400,7 +442,7 @@ class GlobalConnectClient:
             writer.close()
             try:
                 await asyncio.wait_for(writer.wait_closed(), timeout=1)
-            except (TimeoutError, OSError):
+            except TimeoutError, OSError:
                 pass
             if not self._closing and self._writer is writer:
                 self._reader = None
@@ -440,10 +482,7 @@ class GlobalConnectClient:
         """Restore modes that are scoped to a TCP connection."""
         if self._writer is None:
             return
-        commands = [
-            f"getstate,{module}:{port},notify\r"
-            for module, port in self._state_callbacks
-        ]
+        commands = [f"getstate,{module}:{port},notify\r" for module, port in self._state_callbacks]
         commands.extend(f"receiveIR,1:{port},enabled\r" for port in self._ir_callbacks)
         if commands:
             self._writer.write("".join(commands).encode("ascii"))
@@ -486,4 +525,3 @@ class GlobalConnectClient:
         self._connected = connected
         for callback in tuple(self._availability_callbacks):
             callback(connected)
-

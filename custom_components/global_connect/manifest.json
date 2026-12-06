@@ -4,8 +4,8 @@
   "categories": ["hubs_protocols"],
   "codeowners": ["@AleRoe"],
   "config_flow": true,
-  "connectivity": ["network"],
-  "dependencies": ["dhcp", "infrared"],
+  "connectivity": ["network", "serial"],
+  "dependencies": ["dhcp", "infrared", "usb"],
   "dhcp": [
     {"hostname": "globalcache_*"},
     {"registered_devices": true}
@@ -16,6 +16,6 @@
   "issue_tracker": "https://github.com/AleRoe/ha-global-connect/issues",
   "quality_scale": "custom",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
 

@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
-import re
+from typing import Final
+
+SERIAL_BAUDRATE_MIN: Final = 300
+SERIAL_BAUDRATE_MAX: Final = 115_200
+SERIAL_FLOW_CONTROLS: Final = ("FLOW_NONE", "FLOW_HARDWARE")
+SERIAL_PARITIES: Final = ("PARITY_NO", "PARITY_ODD", "PARITY_EVEN")
+SERIAL_STOP_BITS: Final = ("STOPBITS_1", "STOPBITS_2")
 
 
 class ModuleType(StrEnum):
@@ -144,4 +151,3 @@ def timings_to_pulse_counts(frequency: int, timings_us: list[int]) -> list[int]:
             raise ValueError("IR pulse count is outside the Global Connect range")
         pulse_counts.append(count)
     return pulse_counts
-

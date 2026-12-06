@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
 import unittest
+from collections.abc import Awaitable, Callable
 
 from custom_components.global_connect.api import (
     GlobalConnectClient,
     GlobalConnectConnectionError,
     GlobalConnectProtocolError,
 )
-from custom_components.global_connect.models import ModuleType
+from custom_components.global_connect.models import ModuleType, SerialConfiguration
 
 Handler = Callable[[str, asyncio.StreamWriter], Awaitable[None]]
 
@@ -76,9 +76,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
             if command == "getversion":
                 writer.write(b"710-4003-05\r")
             elif command == "getdevices":
-                writer.write(
-                    b"device,0,0 MODULE\rdevice,1,6 RELAY_SPST_3A\rendlistdevices\r"
-                )
+                writer.write(b"device,0,0 MODULE\rdevice,1,6 RELAY_SPST_3A\rendlistdevices\r")
             await writer.drain()
 
         self.fake = FakeGlobalConnect(handler)
@@ -157,6 +155,67 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(GlobalConnectProtocolError, "RO002"):
             await self.client.async_set_state(1, 1, 2)
 
+    async def test_set_serial_configuration(self) -> None:
+        """Set serial configuration with the documented command and parse confirmation."""
+
+        async def handler(command: str, writer: asyncio.StreamWriter) -> None:
+            self.assertEqual(
+                command,
+                "set_SERIAL,1:1,19200,FLOW_HARDWARE,PARITY_EVEN,STOPBITS_2",
+            )
+            writer.write(b"SERIAL,1:1,19200,FLOW_HARDWARE,PARITY_EVEN,STOPBITS_2\r")
+            await writer.drain()
+
+        self.fake = FakeGlobalConnect(handler)
+        port = await self.fake.start()
+        self.client = GlobalConnectClient("127.0.0.1", port)
+        requested = SerialConfiguration(
+            baudrate=19_200,
+            flow_control="FLOW_HARDWARE",
+            parity="PARITY_EVEN",
+            stop_bits="STOPBITS_2",
+        )
+
+        self.assertEqual(
+            await self.client.async_set_serial_configuration(requested),
+            requested,
+        )
+
+    async def test_reject_invalid_serial_configuration_before_connecting(self) -> None:
+        """Reject values outside the Unified TCP API before any network I/O."""
+        self.client = GlobalConnectClient("127.0.0.1", 9)
+        with self.assertRaisesRegex(ValueError, "baud rate"):
+            await self.client.async_set_serial_configuration(
+                SerialConfiguration(
+                    baudrate=230_400,
+                    flow_control="FLOW_NONE",
+                    parity="PARITY_NO",
+                    stop_bits="STOPBITS_1",
+                )
+            )
+
+    async def test_reject_unconfirmed_serial_configuration(self) -> None:
+        """Reject a confirmation that does not match the requested configuration."""
+
+        async def handler(command: str, writer: asyncio.StreamWriter) -> None:
+            del command
+            writer.write(b"SERIAL,1:1,9600,FLOW_NONE,PARITY_NO,STOPBITS_1\r")
+            await writer.drain()
+
+        self.fake = FakeGlobalConnect(handler)
+        port = await self.fake.start()
+        self.client = GlobalConnectClient("127.0.0.1", port)
+
+        with self.assertRaises(GlobalConnectProtocolError):
+            await self.client.async_set_serial_configuration(
+                SerialConfiguration(
+                    baudrate=19_200,
+                    flow_control="FLOW_NONE",
+                    parity="PARITY_NO",
+                    stop_bits="STOPBITS_1",
+                )
+            )
+
     async def test_timeout_discards_stream_before_next_command(self) -> None:
         attempts = 0
 
@@ -180,4 +239,3 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

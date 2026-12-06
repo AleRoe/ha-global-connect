@@ -6,7 +6,7 @@ An asynchronous custom integration for Global Cache Global Connect modules using
 
 | Module | Verified capability model | Home Assistant representation |
 |---|---|---|
-| GC232 | One RS232 bridge | Device and diagnostics; no generic entity is created because the attached serial device defines the meaningful controls |
+| GC232 | One RS232 bridge | Integration-provided serial port in **Settings > Connectivity > Serial**; the attached device's integration creates the meaningful entities |
 | GCIR3 | Three configurable IR/sensor ports | Native infrared emitter or receiver entities for IR modes; binary sensors for sensor modes |
 | GCRL3A | Six normally-open SPST relays | Six switch entities |
 
@@ -17,7 +17,7 @@ The integration reads `getdevices` and, for IR hardware, `get_IR` at setup. Enti
 - Home Assistant 2026.12.0 or newer.
 - One config entry per Global Connect module/IP address.
 - TCP port 4998 reachable from Home Assistant.
-- For GC232 payload traffic, TCP port 4999 reachable from the client that uses the serial bridge.
+- For GC232 payload traffic, TCP port 4999 reachable from Home Assistant.
 
 ## Installation
 
@@ -45,6 +45,12 @@ Open **Settings > Devices & services > Add integration > Global Connect** and en
 
 DHCP discovery matches the documented `GlobalCache_*` hostname. Discovery uses the DHCP data Home Assistant already collects; the integration does not start a competing network scanner.
 
+### GC232 serial configuration
+
+After adding a GC232, open its Global Connect config entry and select **Configure**. Set the baud rate, hardware flow control, parity, and stop bits required by the attached RS-232 device. The integration validates and applies these settings through the management connection on port 4998.
+
+The GC232 then appears under **Settings > Connectivity > Serial** as an integration-provided `socket://<host>:4999` port. Add the Home Assistant integration for the device connected to the GC232 and select that serial port in its setup flow. The attached-device integration—not Global Connect—parses the protocol and creates entities such as media players, sensors, or switches.
+
 ## Runtime behavior
 
 - Commands are serialized because the protocol provides no request ID for most responses.
@@ -53,10 +59,13 @@ DHCP discovery matches the documented `GlobalCache_*` hostname. Discovery uses t
 - Lost connections reconnect with bounded exponential backoff and restore connection-scoped subscriptions.
 - IR receiver ports use one dedicated TCP session each because current firmware reports received codes as port 1 regardless of the actual input. Session context preserves the correct entity association.
 - IR commands use Home Assistant's native `infrared` domain. Device-specific IR integrations can therefore use the GCIR3 without this integration inventing or storing command names.
+- A loaded GC232 is registered with Home Assistant's serial-port scanner. Saved serial options are compared with the module's reported settings and are only written when they differ.
 
 ## Known limitations
 
-- The GC232 exposes a transparent serial bridge, not a standardized appliance model. Creating switches, media players, or other entities without the attached device's protocol would be incorrect, so this release exposes configuration only through diagnostics.
+- The GC232 exposes a transparent serial bridge, not a standardized appliance model. It therefore does not create switches, media players, or generic raw-send actions. A separate integration for the attached serial device must support Home Assistant serial ports and the device's protocol.
+- The GC232 uses an unencrypted `socket://` connection. Baud rate and framing settings cannot travel over that socket, so they are configured separately through the Global Connect options flow.
+- Only one attached-device integration should own the GC232 payload connection. Multiple TCP clients are allowed by the hardware but can interleave fragmented commands and corrupt the attached device's protocol.
 - Changing IR port mode is intentionally not exposed. Configure emitter, blaster, sensor, sensor-notify, or receiver mode in the module's supported configuration interface, then reload the config entry.
 - UDP multicast sensor notification setup is not changed. The integration uses TCP notifications when the port reports `SENSOR_NOTIFY`.
 - The Unified TCP API requires complete IR pulse/space pairs (`IR006` rejects an uneven count). Native infrared commands that omit the final space are rejected rather than padded with an undocumented value; such commands must be normalized by their producer.
@@ -70,13 +79,13 @@ Diagnostics include firmware, reported capability, IR modes, cached binary state
 
 ## Development checks
 
-The included standard-library tests exercise protocol parsing, IR conversion, command serialization, multi-line responses, unsolicited state updates, and device errors:
+The included standard-library tests exercise protocol parsing, IR conversion, command serialization, multi-line responses, unsolicited state updates, serial configuration, serial bridge URLs, and device errors:
 
 ```text
 python -m unittest discover -s tests -v
 ```
 
-The GitHub workflow also defines HACS/Marketplace and hassfest validation. Full Home Assistant config-flow and entity tests require the Home Assistant test environment and are not executable with only the Python standard library.
+The GitHub workflow also defines HACS/Marketplace and hassfest validation. It installs the declared minimum Home Assistant version and smoke-imports the config flow and serial discovery modules, catching incompatible Home Assistant API imports. Full Home Assistant config-flow and entity lifecycle tests are not yet included; the implication is that hardware testing is still required before treating the GC232 provider and options flow as release-ready.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release workflow.
 

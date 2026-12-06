@@ -100,6 +100,18 @@ class GlobalConnectRuntime:
         """Refresh one polled sensor state."""
         self.update_state(port, await self.client.async_get_state(1, port))
 
+    async def async_set_serial_configuration(
+        self,
+        configuration: SerialConfiguration,
+    ) -> SerialConfiguration:
+        """Apply and cache serial settings for a serial module."""
+        if self.module_type is not ModuleType.SERIAL:
+            raise ValueError("The connected module is not a serial module")
+        confirmed = await self.client.async_set_serial_configuration(configuration)
+        self.serial_configuration = confirmed
+        self._notify()
+        return confirmed
+
     def update_state(self, port: int, state: int) -> None:
         """Update a cached port state and notify entities."""
         self.states[port] = state
@@ -118,4 +130,3 @@ class GlobalConnectRuntime:
         """Notify entity listeners."""
         for callback in tuple(self._listeners):
             callback()
-
