@@ -1,0 +1,21 @@
+{
+  "domain": "global_connect",
+  "name": "Global Connect",
+  "categories": ["hubs_protocols"],
+  "codeowners": ["@AleRoe"],
+  "config_flow": true,
+  "connectivity": ["network"],
+  "dependencies": ["dhcp", "infrared"],
+  "dhcp": [
+    {"hostname": "globalcache_*"},
+    {"registered_devices": true}
+  ],
+  "documentation": "https://github.com/AleRoe/ha-global-connect",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/AleRoe/ha-global-connect/issues",
+  "quality_scale": "custom",
+  "requirements": [],
+  "version": "0.1.0"
+}
+

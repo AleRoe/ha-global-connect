@@ -1,0 +1,39 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "cannot_connect": "The discovered module could not be reached.",
+      "missing_discovery_info": "Discovery information is no longer available.",
+      "unsupported_device": "The endpoint did not report a supported Global Connect module."
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Global Connect module.",
+      "invalid_port": "Enter a TCP port from 1 through 65535.",
+      "unsupported_device": "The endpoint did not report a supported Global Connect module."
+    },
+    "step": {
+      "confirm": {
+        "description": "Set up the discovered {model} module at {host}?",
+        "title": "Confirm Global Connect module"
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of one Global Connect module.",
+          "port": "The Unified TCP API port. The default is 4998."
+        },
+        "title": "Connect to Global Connect"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "The Global Connect module is unavailable or returned an invalid response."
+    }
+  },
+  "title": "Global Connect"
+}
+
