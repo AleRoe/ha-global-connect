@@ -60,21 +60,21 @@
   "selector": {
     "serial_flow_control": {
       "options": {
-        "FLOW_HARDWARE": "Hardware (RTS/CTS)",
-        "FLOW_NONE": "None"
+        "hardware": "Hardware (RTS/CTS)",
+        "none": "None"
       }
     },
     "serial_parity": {
       "options": {
-        "PARITY_EVEN": "Even",
-        "PARITY_NO": "None",
-        "PARITY_ODD": "Odd"
+        "even": "Even",
+        "none": "None",
+        "odd": "Odd"
       }
     },
     "serial_stop_bits": {
       "options": {
-        "STOPBITS_1": "1",
-        "STOPBITS_2": "2",
+        "one": "1",
+        "two": "2",
         "unchanged": "Leave unchanged"
       }
     }

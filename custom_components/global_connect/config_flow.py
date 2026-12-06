@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import probatio
 from homeassistant.config_entries import (
@@ -21,7 +21,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
 )
-from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import GlobalConnectClient, GlobalConnectError
 from .const import (
@@ -32,17 +34,19 @@ from .const import (
     CONF_SERIAL_STOP_BITS,
     DEFAULT_PORT,
     DOMAIN,
-    SERIAL_STOP_BITS_UNCHANGED,
 )
 from .models import (
     SERIAL_BAUDRATE_MAX,
     SERIAL_BAUDRATE_MIN,
-    SERIAL_FLOW_CONTROLS,
-    SERIAL_PARITIES,
-    SERIAL_STOP_BITS,
     Capability,
     ModuleType,
-    SerialConfiguration,
+)
+from .serial_settings import (
+    SERIAL_FLOW_CONTROL_OPTIONS,
+    SERIAL_PARITY_OPTIONS,
+    SERIAL_STOP_BITS_OPTIONS,
+    serial_configuration_from_options,
+    serial_options_from_configuration,
 )
 
 USER_SCHEMA = probatio.Schema(
@@ -65,19 +69,19 @@ SERIAL_OPTIONS_SCHEMA = probatio.Schema(
         ),
         probatio.Required(CONF_SERIAL_FLOW_CONTROL): SelectSelector(
             SelectSelectorConfig(
-                options=list(SERIAL_FLOW_CONTROLS),
+                options=list(SERIAL_FLOW_CONTROL_OPTIONS),
                 translation_key="serial_flow_control",
             )
         ),
         probatio.Required(CONF_SERIAL_PARITY): SelectSelector(
             SelectSelectorConfig(
-                options=list(SERIAL_PARITIES),
+                options=list(SERIAL_PARITY_OPTIONS),
                 translation_key="serial_parity",
             )
         ),
         probatio.Required(CONF_SERIAL_STOP_BITS): SelectSelector(
             SelectSelectorConfig(
-                options=[SERIAL_STOP_BITS_UNCHANGED, *SERIAL_STOP_BITS],
+                options=list(SERIAL_STOP_BITS_OPTIONS),
                 translation_key="serial_stop_bits",
             )
         ),
@@ -213,14 +217,12 @@ class GlobalConnectOptionsFlow(OptionsFlowWithReload):
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            stop_bits = user_input[CONF_SERIAL_STOP_BITS]
             baudrate = int(user_input[CONF_SERIAL_BAUDRATE])
-            configuration = SerialConfiguration(
-                baudrate=baudrate,
-                flow_control=user_input[CONF_SERIAL_FLOW_CONTROL],
-                parity=user_input[CONF_SERIAL_PARITY],
-                stop_bits=(None if stop_bits == SERIAL_STOP_BITS_UNCHANGED else stop_bits),
-            )
+            normalized_input = {**user_input, CONF_SERIAL_BAUDRATE: baudrate}
+            settings = serial_configuration_from_options(normalized_input)
+            if settings is None:
+                return self.async_abort(reason="not_serial_module")
+            configuration, _ = settings
             try:
                 await runtime.async_set_serial_configuration(configuration)
             except GlobalConnectError:
@@ -228,16 +230,11 @@ class GlobalConnectOptionsFlow(OptionsFlowWithReload):
             except ValueError:
                 errors["base"] = "invalid_serial_configuration"
             else:
-                return self.async_create_entry(data={**user_input, CONF_SERIAL_BAUDRATE: baudrate})
+                return self.async_create_entry(data=normalized_input)
 
         current = runtime.serial_configuration
-        suggested_values = {
-            CONF_SERIAL_BAUDRATE: current.baudrate,
-            CONF_SERIAL_FLOW_CONTROL: current.flow_control,
-            CONF_SERIAL_PARITY: current.parity,
-            CONF_SERIAL_STOP_BITS: current.stop_bits or SERIAL_STOP_BITS_UNCHANGED,
-            **self.config_entry.options,
-        }
+        suggested_values = serial_options_from_configuration(current)
+        suggested_values.update(self.config_entry.options)
         if user_input is not None:
             suggested_values.update(user_input)
         return self.async_show_form(

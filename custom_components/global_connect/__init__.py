@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping
-    from typing import Any
+from homeassistant.helpers import config_validation as cv
 
+from .const import DOMAIN
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import ConfigType
 
@@ -22,35 +25,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async_setup_serial_discovery(hass)
     return True
-
-
-def _serial_configuration_from_options(
-    options: Mapping[str, Any],
-) -> tuple[SerialConfiguration, bool] | None:
-    """Build desired serial settings and whether stop bits are authoritative."""
-    if not options:
-        return None
-
-    from .const import (
-        CONF_SERIAL_BAUDRATE,
-        CONF_SERIAL_FLOW_CONTROL,
-        CONF_SERIAL_PARITY,
-        CONF_SERIAL_STOP_BITS,
-        SERIAL_STOP_BITS_UNCHANGED,
-    )
-    from .models import SerialConfiguration
-
-    stop_bits = options[CONF_SERIAL_STOP_BITS]
-    configure_stop_bits = stop_bits != SERIAL_STOP_BITS_UNCHANGED
-    return (
-        SerialConfiguration(
-            baudrate=int(options[CONF_SERIAL_BAUDRATE]),
-            flow_control=options[CONF_SERIAL_FLOW_CONTROL],
-            parity=options[CONF_SERIAL_PARITY],
-            stop_bits=stop_bits if configure_stop_bits else None,
-        ),
-        configure_stop_bits,
-    )
 
 
 def _serial_configuration_differs(
@@ -80,6 +54,7 @@ async def async_setup_entry(
     from .const import DEFAULT_PORT, PLATFORMS
     from .runtime import GlobalConnectRuntime
     from .serial_discovery import async_notify_serial_ports_changed
+    from .serial_settings import serial_configuration_from_options
 
     client = GlobalConnectClient(
         entry.data[CONF_HOST],
@@ -90,7 +65,7 @@ async def async_setup_entry(
         await runtime.async_initialize()
         if (
             runtime.serial_configuration is not None
-            and (desired_settings := _serial_configuration_from_options(entry.options)) is not None
+            and (desired_settings := serial_configuration_from_options(entry.options)) is not None
         ):
             desired, configure_stop_bits = desired_settings
             if _serial_configuration_differs(

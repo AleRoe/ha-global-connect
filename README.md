@@ -79,9 +79,10 @@ Diagnostics include firmware, reported capability, IR modes, cached binary state
 
 ## Development checks
 
-The included standard-library tests exercise protocol parsing, IR conversion, command serialization, multi-line responses, unsolicited state updates, serial configuration, serial bridge URLs, and device errors:
+The included tests exercise protocol parsing, IR conversion, command serialization, multi-line responses, unsolicited state updates, serial configuration, serial bridge URLs, option translation, and device errors. Install the minimum supported Home Assistant version first:
 
 ```text
+python -m pip install "homeassistant==2026.12.0"
 python -m unittest discover -s tests -v
 ```
 
@@ -91,7 +92,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release workflow.
 
 ## Deployment plan
 
-1. Run the offline test suite and repository validators.
+1. Run the test suite and repository validators.
 2. Copy or install the integration without adding a config entry.
 3. Restart Home Assistant if requested and confirm no integration import errors.
 4. Add one module at a time, beginning with read-only GC232 or GCIR3 capability detection.

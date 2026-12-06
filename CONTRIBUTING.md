@@ -2,10 +2,11 @@
 
 ## Development setup
 
-Use Python 3.14 or newer. The protocol tests use only the Python standard
-library:
+Use Python 3.14 or newer and install the integration's minimum supported Home
+Assistant version before running the tests:
 
 ```text
+python -m pip install "homeassistant==2026.12.0"
 python -m unittest discover -s tests -v
 ```
 
