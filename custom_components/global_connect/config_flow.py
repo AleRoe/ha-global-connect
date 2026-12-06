@@ -7,9 +7,9 @@ from typing import Any
 
 import probatio
 
-from homeassistant.components.dhcp import DhcpServiceInfo
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import GlobalConnectClient, GlobalConnectError
 from .const import CONF_MAC, DEFAULT_PORT, DOMAIN

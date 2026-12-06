@@ -62,7 +62,7 @@ DHCP discovery matches the documented `GlobalCache_*` hostname. Discovery uses t
 - The Unified TCP API requires complete IR pulse/space pairs (`IR006` rejects an uneven count). Native infrared commands that omit the final space are rejected rather than padded with an undocumented value; such commands must be normalized by their producer.
 - HDMI modules are parsed by the API profile but are not exposed as entities in this hardware-focused release because no GCHMX3 is available for verification.
 - Manual setup uses `host:port` as its config-entry unique ID because the Unified TCP API does not expose a MAC address. DHCP-discovered entries use the real MAC address. Moving a manually configured module to another address therefore requires removing and adding that entry again.
-- Brand artwork is not included. Catalog submission needs an authorized icon/logo in `custom_components/global_connect/brand/`.
+- The included icon is original project artwork, not an official Global Caché logo.
 
 ## Diagnostics and privacy
 
@@ -103,4 +103,8 @@ Removing the integration does not change module network, serial, IR-mode, or sen
 ## Protocol reference
 
 See [global-connect-unified-tcp-api.md](global-connect-unified-tcp-api.md) for the filtered Global Connect-only API specification and documented source deviations.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
 
