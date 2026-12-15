@@ -66,7 +66,7 @@ class ReceivedIrCode:
 
 _DEVICE_RE = re.compile(
     r"^device,(?P<module>\d+),(?P<ports>\d+) "
-    r"(?P<kind>MODULE|IR|SERIAL|RELAY|SENSOR|SWITCH)(?:_(?P<subtype>.+))?$"
+    r"(?P<kind>MODULE|IR|SERIAL|RELAY|SENSOR|SWITCH)(?:_(?P<subtype>.+))?$",
 )
 _STATE_RE = re.compile(r"^state,(?P<module>\d+):(?P<port>\d+),(?P<state>\d+)$")
 _IR_MODE_RE = re.compile(r"^IR,(?P<module>\d+):(?P<port>\d+),(?P<mode>[A-Z0-9_]+)$")

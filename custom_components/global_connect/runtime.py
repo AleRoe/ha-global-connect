@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 from .api import GlobalConnectClient
 from .models import Capability, IrMode, ModuleType, SerialConfiguration
@@ -63,7 +64,7 @@ class GlobalConnectRuntime:
             raise ValueError("Global Connect endpoint reported no functional module")
 
         self._unsubscribers.append(
-            self.client.async_add_availability_callback(lambda _available: self._notify())
+            self.client.async_add_availability_callback(lambda _available: self._notify()),
         )
 
         if self.module_type is ModuleType.RELAY:
@@ -71,7 +72,7 @@ class GlobalConnectRuntime:
                 unsubscribe = await self.client.async_subscribe_state(
                     1,
                     port,
-                    lambda state, port=port: self.update_state(port, state),
+                    partial(self.update_state, port),
                 )
                 self._unsubscribers.append(unsubscribe)
         elif self.module_type is ModuleType.IR:
@@ -84,7 +85,7 @@ class GlobalConnectRuntime:
                     unsubscribe = await self.client.async_subscribe_state(
                         1,
                         port,
-                        lambda state, port=port: self.update_state(port, state),
+                        partial(self.update_state, port),
                     )
                     self._unsubscribers.append(unsubscribe)
         elif self.module_type is ModuleType.SERIAL:

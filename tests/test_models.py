@@ -36,9 +36,7 @@ class ProtocolModelTests(unittest.TestCase):
         self.assertEqual(parse_ir_mode("IR,1:3,IR_BLASTER"), (1, 3, IrMode.BLASTER))
 
     def test_parse_serial_configuration(self) -> None:
-        config = parse_serial_configuration(
-            "SERIAL,1:1,115200,FLOW_NONE,PARITY_NO,STOPBITS_1"
-        )
+        config = parse_serial_configuration("SERIAL,1:1,115200,FLOW_NONE,PARITY_NO,STOPBITS_1")
         self.assertEqual(config.baudrate, 115200)
         self.assertEqual(config.flow_control, "FLOW_NONE")
         self.assertEqual(config.stop_bits, "STOPBITS_1")
@@ -59,4 +57,3 @@ class ProtocolModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

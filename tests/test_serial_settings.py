@@ -22,7 +22,7 @@ class SerialSettingsTests(unittest.TestCase):
                 "flow_control": "hardware",
                 "parity": "even",
                 "stop_bits": "two",
-            }
+            },
         )
 
         self.assertEqual(
@@ -37,7 +37,7 @@ class SerialSettingsTests(unittest.TestCase):
         """Translate a device response to selector IDs."""
         self.assertEqual(
             serial_options_from_configuration(
-                SerialConfiguration(9600, "FLOW_NONE", "PARITY_NO", None)
+                SerialConfiguration(9600, "FLOW_NONE", "PARITY_NO", None),
             ),
             {
                 "baudrate": 9600,

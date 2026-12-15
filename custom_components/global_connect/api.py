@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -132,7 +133,7 @@ class GlobalConnectClient:
                 )
             except (TimeoutError, OSError) as err:
                 raise GlobalConnectConnectionError(
-                    f"Unable to connect to {self.host}:{self.port}"
+                    f"Unable to connect to {self.host}:{self.port}",
                 ) from err
 
             self._reader = reader
@@ -141,7 +142,7 @@ class GlobalConnectClient:
                 self._async_reader_loop(reader, writer),
                 name=f"global_connect_reader_{self.host}",
             )
-            self._set_connected(True)
+            self._set_connected(connected=True)
             await self._async_restore_subscriptions()
 
     async def async_close(self) -> None:
@@ -163,12 +164,10 @@ class GlobalConnectClient:
         self._writer = None
         if writer is not None:
             writer.close()
-            try:
+            with suppress(TimeoutError, OSError):
                 await asyncio.wait_for(writer.wait_closed(), timeout=1)
-            except TimeoutError, OSError:
-                pass
         self._fail_pending(GlobalConnectConnectionError("Connection closed"))
-        self._set_connected(False)
+        self._set_connected(connected=False)
 
     async def async_get_version(self) -> str:
         """Return firmware version."""
@@ -182,10 +181,6 @@ class GlobalConnectClient:
             terminator="endlistdevices",
         )
         return [parse_capability(line) for line in lines]
-
-    async def async_get_network(self) -> str:
-        """Return the raw read-only network configuration response."""
-        return (await self._async_request("get_NET,0:1", prefixes=("NET,0:1,",)))[0]
 
     async def async_get_ir_mode(self, port: int) -> IrMode:
         """Return an IR port mode."""
@@ -240,7 +235,7 @@ class GlobalConnectClient:
             or not SERIAL_BAUDRATE_MIN <= configuration.baudrate <= SERIAL_BAUDRATE_MAX
         ):
             raise ValueError(
-                f"Serial baud rate must be between {SERIAL_BAUDRATE_MIN} and {SERIAL_BAUDRATE_MAX}"
+                f"Serial baud rate must be between {SERIAL_BAUDRATE_MIN} and {SERIAL_BAUDRATE_MAX}",
             )
         if configuration.flow_control not in SERIAL_FLOW_CONTROLS:
             raise ValueError("Unsupported serial flow control")
@@ -256,7 +251,7 @@ class GlobalConnectClient:
                 str(configuration.baudrate),
                 configuration.flow_control,
                 configuration.parity,
-            )
+            ),
         )
         if configuration.stop_bits is not None:
             command = f"{command},{configuration.stop_bits}"
@@ -299,7 +294,7 @@ class GlobalConnectClient:
                 str(repeat),
                 "1",
                 *(str(value) for value in pulse_counts),
-            ]
+            ],
         )
         lines = await self._async_request(
             command,
@@ -307,10 +302,6 @@ class GlobalConnectClient:
         )
         if lines[0] == "busyir":
             raise GlobalConnectBusyError("busyir")
-
-    async def async_stop_ir(self, port: int) -> None:
-        """Stop an active IR transmission."""
-        await self._async_request(f"stopir,1:{port}", prefixes=(f"stopir,1:{port}",))
 
     async def async_subscribe_state(
         self,
@@ -440,15 +431,13 @@ class GlobalConnectClient:
             raise
         finally:
             writer.close()
-            try:
+            with suppress(TimeoutError, OSError):
                 await asyncio.wait_for(writer.wait_closed(), timeout=1)
-            except TimeoutError, OSError:
-                pass
             if not self._closing and self._writer is writer:
                 self._reader = None
                 self._writer = None
                 self._fail_pending(GlobalConnectConnectionError("Connection lost"))
-                self._set_connected(False)
+                self._set_connected(connected=False)
                 self._schedule_reconnect()
 
     def _dispatch_unsolicited(self, line: str) -> None:
@@ -459,8 +448,8 @@ class GlobalConnectClient:
             except ValueError:
                 _LOGGER.debug("Ignoring malformed state event: %s", line)
                 return
-            for callback in tuple(self._state_callbacks.get((module, port), ())):
-                callback(state)
+            for state_callback in tuple(self._state_callbacks.get((module, port), ())):
+                state_callback(state)
             return
 
         if line.startswith("sendir,") and self._ir_callbacks:
@@ -472,8 +461,8 @@ class GlobalConnectClient:
             # Firmware reports received codes as port 1. A dedicated client per
             # receiver port preserves the actual port through session context.
             for callbacks in tuple(self._ir_callbacks.values()):
-                for callback in tuple(callbacks):
-                    callback(received)
+                for ir_callback in tuple(callbacks):
+                    ir_callback(received)
             return
 
         _LOGGER.debug("Ignoring unmatched Global Connect response: %s", line)
@@ -518,7 +507,7 @@ class GlobalConnectClient:
         if pending is not None and not pending.future.done():
             pending.future.set_exception(error)
 
-    def _set_connected(self, connected: bool) -> None:
+    def _set_connected(self, *, connected: bool) -> None:
         """Set and announce connection availability."""
         if self._connected == connected:
             return

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import GlobalConnectConfigEntry, GlobalConnectEntity
 from .models import IrMode, ModuleType
+
+SCAN_INTERVAL = timedelta(seconds=30)
 
 
 async def async_setup_entry(
@@ -55,4 +59,3 @@ class GlobalConnectBinarySensor(GlobalConnectEntity, BinarySensorEntity):
         """Poll a port that is not configured for notifications."""
         if self._mode is IrMode.SENSOR:
             await self._runtime.async_refresh_state(self._port)
-

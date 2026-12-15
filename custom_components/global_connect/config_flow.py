@@ -53,7 +53,7 @@ USER_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_HOST): str,
         probatio.Optional(CONF_PORT, default=DEFAULT_PORT): int,
-    }
+    },
 )
 
 SERIAL_OPTIONS_SCHEMA = probatio.Schema(
@@ -65,27 +65,27 @@ SERIAL_OPTIONS_SCHEMA = probatio.Schema(
                 step=1,
                 mode=NumberSelectorMode.BOX,
                 unit_of_measurement="bit/s",
-            )
+            ),
         ),
         probatio.Required(CONF_SERIAL_FLOW_CONTROL): SelectSelector(
             SelectSelectorConfig(
                 options=list(SERIAL_FLOW_CONTROL_OPTIONS),
                 translation_key="serial_flow_control",
-            )
+            ),
         ),
         probatio.Required(CONF_SERIAL_PARITY): SelectSelector(
             SelectSelectorConfig(
                 options=list(SERIAL_PARITY_OPTIONS),
                 translation_key="serial_parity",
-            )
+            ),
         ),
         probatio.Required(CONF_SERIAL_STOP_BITS): SelectSelector(
             SelectSelectorConfig(
                 options=list(SERIAL_STOP_BITS_OPTIONS),
                 translation_key="serial_stop_bits",
-            )
+            ),
         ),
-    }
+    },
 )
 
 
@@ -93,7 +93,6 @@ SERIAL_OPTIONS_SCHEMA = probatio.Schema(
 class _ProbeResult:
     """Validated module details."""
 
-    firmware: str
     capability: Capability
 
     @property
@@ -134,6 +133,7 @@ class GlobalConnectConfigFlow(ConfigFlow, domain=DOMAIN):
             if not 1 <= port <= 65_535:
                 errors[CONF_PORT] = "invalid_port"
             else:
+                self._async_abort_entries_match({CONF_HOST: host, CONF_PORT: port})
                 try:
                     probe = await _async_probe(host, port)
                 except GlobalConnectError:
@@ -141,9 +141,6 @@ class GlobalConnectConfigFlow(ConfigFlow, domain=DOMAIN):
                 except ValueError:
                     errors["base"] = "unsupported_device"
                 else:
-                    unique_id = f"{host.lower()}:{port}"
-                    await self.async_set_unique_id(unique_id)
-                    self._abort_if_unique_id_configured()
                     return self.async_create_entry(
                         title=f"{probe.title} ({host})",
                         data={CONF_HOST: host, CONF_PORT: port},
@@ -158,6 +155,7 @@ class GlobalConnectConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_dhcp(self, discovery_info: DhcpServiceInfo) -> ConfigFlowResult:
         """Handle Home Assistant DHCP discovery."""
         self._discovery = discovery_info
+        self._async_abort_entries_match({CONF_HOST: discovery_info.ip, CONF_PORT: DEFAULT_PORT})
         unique_id = discovery_info.macaddress.lower()
         await self.async_set_unique_id(unique_id)
         self._abort_if_unique_id_configured(
@@ -165,7 +163,7 @@ class GlobalConnectConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_HOST: discovery_info.ip,
                 CONF_PORT: DEFAULT_PORT,
                 CONF_MAC: discovery_info.macaddress,
-            }
+            },
         )
         self.context["title_placeholders"] = {"name": discovery_info.hostname}
         try:
@@ -252,11 +250,11 @@ async def _async_probe(host: str, port: int) -> _ProbeResult:
     client = GlobalConnectClient(host, port)
     try:
         await client.async_connect()
-        firmware = await client.async_get_version()
+        await client.async_get_version()
         capabilities = await client.async_get_devices()
     finally:
         await client.async_close()
     capability = next((item for item in capabilities if item.module == 1), None)
     if capability is None:
         raise ValueError("No functional module reported")
-    return _ProbeResult(firmware, capability)
+    return _ProbeResult(capability)

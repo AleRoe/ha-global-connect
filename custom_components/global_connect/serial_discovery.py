@@ -29,10 +29,10 @@ def _async_scan_serial_ports(hass: HomeAssistant) -> list[SerialDevice]:
                 device=url,
                 resolved_device=url,
                 serial_number=entry.data.get(CONF_MAC),
-                manufacturer="Global Cache",
+                manufacturer="Global Caché",
                 description="Global Connect RS-232 serial port",
                 interface_description="RS-232",
-            )
+            ),
         )
     return ports
 

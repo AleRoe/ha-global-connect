@@ -2,16 +2,10 @@
 
 ## Development setup
 
-Use Python 3.14 or newer and install the integration's minimum supported Home
-Assistant version before running the tests:
-
-```text
-python -m pip install "homeassistant==2026.12.0"
-python -m unittest discover -s tests -v
-```
-
-The repository's GitHub Actions also run hassfest and the HACS integration
-validator. Both checks must pass before publishing a release.
+Linux quality and validation checks run in GitHub Actions so contributors use the
+same pinned Home Assistant environment. The workflow runs Ruff, strict mypy,
+pytest with the Home Assistant test harness, 100% config-flow coverage, hassfest,
+and the Marketplace/HACS validator. All jobs must pass before publishing a release.
 
 ## Release checklist
 

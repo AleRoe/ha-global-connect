@@ -23,10 +23,7 @@ async def async_setup_entry(
     capability = runtime.capability
     if capability is None or runtime.module_type is not ModuleType.RELAY:
         return
-    async_add_entities(
-        GlobalConnectRelay(entry, port)
-        for port in range(1, capability.ports + 1)
-    )
+    async_add_entities(GlobalConnectRelay(entry, port) for port in range(1, capability.ports + 1))
 
 
 class GlobalConnectRelay(GlobalConnectEntity, SwitchEntity):
@@ -59,4 +56,3 @@ class GlobalConnectRelay(GlobalConnectEntity, SwitchEntity):
         del kwargs
         state = await self._runtime.client.async_set_state(1, self._port, 0)
         self._runtime.update_state(self._port, state)
-

@@ -1,6 +1,7 @@
 # Global Connect for Home Assistant
 
-An asynchronous custom integration for Global Cache Global Connect modules using the documented Unified TCP API.
+An asynchronous custom integration for [Global Caché](https://www.globalcache.com/)
+Global Connect modules using the documented Unified TCP API.
 
 ## Supported test hardware
 
@@ -70,23 +71,31 @@ The GC232 then appears under **Settings > Connectivity > Serial** as an integrat
 - UDP multicast sensor notification setup is not changed. The integration uses TCP notifications when the port reports `SENSOR_NOTIFY`.
 - The Unified TCP API requires complete IR pulse/space pairs (`IR006` rejects an uneven count). Native infrared commands that omit the final space are rejected rather than padded with an undocumented value; such commands must be normalized by their producer.
 - HDMI modules are parsed by the API profile but are not exposed as entities in this hardware-focused release because no GCHMX3 is available for verification.
-- Manual setup uses `host:port` as its config-entry unique ID because the Unified TCP API does not expose a MAC address. DHCP-discovered entries use the real MAC address. Moving a manually configured module to another address therefore requires removing and adding that entry again.
-- The included icon is original project artwork, not an official Global Caché logo.
+- The Unified TCP API does not expose a stable hardware identifier. DHCP-discovered
+  entries use the MAC address supplied by Home Assistant; manual entries prevent
+  duplicates by matching host and port. The implication is that manually entering
+  the same module once by hostname and once by IP cannot be detected as a duplicate.
+- Brand images reuse the canonical Global Caché assets already published by the
+  Home Assistant brands service for the GC-100 integration.
 
 ## Diagnostics and privacy
 
 Diagnostics include firmware, reported capability, IR modes, cached binary states, and serial configuration. They intentionally omit the host address and MAC address.
 
-## Development checks
+## Development and quality checks
 
-The included tests exercise protocol parsing, IR conversion, command serialization, multi-line responses, unsolicited state updates, serial configuration, serial bridge URLs, option translation, and device errors. Install the minimum supported Home Assistant version first:
+GitHub Actions is the source of truth for the Linux validation environment. On
+every push and pull request it runs:
 
-```text
-python -m pip install "homeassistant==2026.12.0"
-python -m unittest discover -s tests -v
-```
+- hassfest and Marketplace/HACS validation;
+- Ruff linting and formatting plus strict mypy checks;
+- the protocol/unit suite through `pytest-homeassistant` on the minimum supported
+  Home Assistant release; and
+- real Home Assistant config-flow tests with a 100% coverage gate, as required by
+  the Bronze quality rules.
 
-The GitHub workflow also defines HACS/Marketplace and hassfest validation. It installs the declared minimum Home Assistant version and smoke-imports the config flow and serial discovery modules, catching incompatible Home Assistant API imports. Full Home Assistant config-flow and entity lifecycle tests are not yet included; the implication is that hardware testing is still required before treating the GC232 provider and options flow as release-ready.
+Hardware behavior still needs testing on supported modules because CI uses mocked
+network clients and cannot validate firmware-specific behavior.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release workflow.
 
@@ -102,7 +111,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and release workflow.
 
 No live Home Assistant deployment is performed by this repository build.
 
-## Rollback
+## Removal and rollback
 
 1. Remove or disable each Global Connect config entry.
 2. Uninstall the repository from Marketplace/HACS, or remove `custom_components/global_connect` after preserving any desired logs.

@@ -10,7 +10,6 @@ from homeassistant.helpers.entity import Entity
 from .const import CONF_MAC, DOMAIN
 from .runtime import GlobalConnectRuntime
 
-
 type GlobalConnectConfigEntry = ConfigEntry[GlobalConnectRuntime]
 
 
@@ -33,13 +32,13 @@ class GlobalConnectEntity(Entity):
     def device_info(self) -> DeviceInfo:
         """Return module device information."""
         identity = self._entry.unique_id or self._entry.entry_id
-        connections = set()
+        connections: set[tuple[str, str]] = set()
         if mac := self._entry.data.get(CONF_MAC):
             connections.add((CONNECTION_NETWORK_MAC, mac))
         return DeviceInfo(
             identifiers={(DOMAIN, identity)},
             connections=connections,
-            manufacturer="Global Cache",
+            manufacturer="Global Caché",
             model=self._runtime.model,
             name=self._entry.title,
             sw_version=self._runtime.firmware,
@@ -50,4 +49,3 @@ class GlobalConnectEntity(Entity):
         """Subscribe to runtime changes."""
         await super().async_added_to_hass()
         self.async_on_remove(self._runtime.add_listener(self.async_write_ha_state))
-

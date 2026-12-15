@@ -45,4 +45,3 @@ async def async_get_config_entry_diagnostics(
             "stop_bits": serial.stop_bits,
         },
     }
-

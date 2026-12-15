@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import unittest
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
+
+import pytest
 
 from custom_components.global_connect.api import (
     GlobalConnectClient,
@@ -14,6 +17,8 @@ from custom_components.global_connect.api import (
 from custom_components.global_connect.models import ModuleType, SerialConfiguration
 
 Handler = Callable[[str, asyncio.StreamWriter], Awaitable[None]]
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
 
 
 class FakeGlobalConnect:
@@ -48,10 +53,8 @@ class FakeGlobalConnect:
             pass
         finally:
             writer.close()
-            try:
+            with suppress(TimeoutError):
                 await asyncio.wait_for(writer.wait_closed(), timeout=1)
-            except TimeoutError:
-                pass
 
 
 class ClientTests(unittest.IsolatedAsyncioTestCase):
@@ -191,7 +194,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
                     flow_control="FLOW_NONE",
                     parity="PARITY_NO",
                     stop_bits="STOPBITS_1",
-                )
+                ),
             )
 
     async def test_reject_unconfirmed_serial_configuration(self) -> None:
@@ -213,7 +216,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
                     flow_control="FLOW_NONE",
                     parity="PARITY_NO",
                     stop_bits="STOPBITS_1",
-                )
+                ),
             )
 
     async def test_timeout_discards_stream_before_next_command(self) -> None:

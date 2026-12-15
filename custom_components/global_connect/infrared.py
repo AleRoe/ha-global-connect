@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from homeassistant.components.infrared import (
     InfraredCommand,
     InfraredEmitterEntity,
@@ -17,6 +19,9 @@ from .api import GlobalConnectClient, GlobalConnectError
 from .const import DEFAULT_PORT
 from .entity import GlobalConnectConfigEntry, GlobalConnectEntity
 from .models import IrMode, ModuleType, ReceivedIrCode
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 async def async_setup_entry(
@@ -77,7 +82,7 @@ class GlobalConnectInfraredReceiver(GlobalConnectEntity, InfraredReceiverEntity)
             entry.data[CONF_HOST],
             entry.data.get(CONF_PORT, DEFAULT_PORT),
         )
-        self._unsubscribe_receive = None
+        self._unsubscribe_receive: Callable[[], None] | None = None
         identity = entry.unique_id or entry.entry_id
         self._attr_unique_id = f"{identity}_ir_receiver_{port}"
         self._attr_name = f"IR input {port}"
@@ -92,8 +97,8 @@ class GlobalConnectInfraredReceiver(GlobalConnectEntity, InfraredReceiverEntity)
         await super().async_added_to_hass()
         self.async_on_remove(
             self._receiver_client.async_add_availability_callback(
-                lambda _available: self.async_write_ha_state()
-            )
+                lambda _available: self.async_write_ha_state(),
+            ),
         )
         try:
             self._unsubscribe_receive = await self._receiver_client.async_subscribe_ir(
@@ -118,6 +123,5 @@ class GlobalConnectInfraredReceiver(GlobalConnectEntity, InfraredReceiverEntity)
             InfraredReceivedSignal(
                 timings=list(code.timings_us),
                 modulation=code.frequency,
-            )
+            ),
         )
-

@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN
+from .api import GlobalConnectClient, GlobalConnectError
+from .const import DEFAULT_PORT, DOMAIN, PLATFORMS
+from .runtime import GlobalConnectRuntime
+from .serial_settings import serial_configuration_from_options
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -20,9 +25,9 @@ if TYPE_CHECKING:
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up integration-wide serial port discovery."""
-    del config
-    from .serial_discovery import async_setup_serial_discovery
+    from .serial_discovery import async_setup_serial_discovery  # noqa: PLC0415
 
+    del config
     async_setup_serial_discovery(hass)
     return True
 
@@ -47,15 +52,6 @@ async def async_setup_entry(
     entry: GlobalConnectConfigEntry,
 ) -> None:
     """Set up Global Connect from a config entry."""
-    from homeassistant.config_entries import ConfigEntryNotReady
-    from homeassistant.const import CONF_HOST, CONF_PORT
-
-    from .api import GlobalConnectClient, GlobalConnectError
-    from .const import DEFAULT_PORT, PLATFORMS
-    from .runtime import GlobalConnectRuntime
-    from .serial_discovery import async_notify_serial_ports_changed
-    from .serial_settings import serial_configuration_from_options
-
     client = GlobalConnectClient(
         entry.data[CONF_HOST],
         entry.data.get(CONF_PORT, DEFAULT_PORT),
@@ -84,6 +80,8 @@ async def async_setup_entry(
     entry.runtime_data = runtime
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if runtime.serial_configuration is not None:
+        from .serial_discovery import async_notify_serial_ports_changed  # noqa: PLC0415
+
         async_notify_serial_ports_changed(hass)
 
 
@@ -92,11 +90,10 @@ async def async_unload_entry(
     entry: GlobalConnectConfigEntry,
 ) -> None:
     """Unload a Global Connect config entry."""
-    from .const import PLATFORMS
-    from .serial_discovery import async_notify_serial_ports_changed
-
     is_serial = entry.runtime_data.serial_configuration is not None
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     await entry.runtime_data.async_shutdown()
     if is_serial:
+        from .serial_discovery import async_notify_serial_ports_changed  # noqa: PLC0415
+
         async_notify_serial_ports_changed(hass)

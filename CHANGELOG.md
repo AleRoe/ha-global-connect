@@ -7,6 +7,14 @@ The project uses semantic versioning. The version in
 
 ## Unreleased
 
+### Changed
+
+- Aligned the integration with the current Home Assistant Bronze quality rules.
+- Moved Linux lint, type, test, coverage, hassfest, and Marketplace validation to
+  GitHub Actions.
+- Replaced the project artwork with the canonical Global Caché brand icon and logo.
+- Removed unused protocol methods and redundant constants.
+
 ### Added
 
 - Initial asynchronous Unified TCP client.

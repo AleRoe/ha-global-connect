@@ -6,9 +6,6 @@ from homeassistant.const import Platform
 
 DOMAIN = "global_connect"
 DEFAULT_PORT = 4998
-DEFAULT_TIMEOUT = 5.0
-DEFAULT_RECONNECT_DELAY = 1.0
-MAX_RECONNECT_DELAY = 60.0
 SERIAL_BRIDGE_PORT = 4999
 
 CONF_MAC = "mac"
