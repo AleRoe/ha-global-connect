@@ -16,6 +16,18 @@
         "description": "Set up the discovered {model} module at {host}?",
         "title": "Confirm Global Connect module"
       },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The new hostname or IP address of this Global Connect module.",
+          "port": "The Unified TCP API port. The default is 4998."
+        },
+        "description": "Update the network endpoint. The API can verify compatibility but cannot prove this is the same physical module.",
+        "title": "Reconfigure Global Connect"
+      },
       "user": {
         "data": {
           "host": "Host",
@@ -26,6 +38,26 @@
           "port": "The Unified TCP API port. The default is 4998."
         },
         "title": "Connect to Global Connect"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "sensor_input": {
+        "name": "Sensor input {number}"
+      }
+    },
+    "infrared": {
+      "ir_input": {
+        "name": "IR input {number}"
+      },
+      "ir_output": {
+        "name": "IR output {number}"
+      }
+    },
+    "switch": {
+      "relay": {
+        "name": "Relay {number}"
       }
     }
   },
@@ -82,8 +114,16 @@
   "exceptions": {
     "cannot_connect": {
       "message": "The Global Connect module is unavailable or returned an invalid response."
+    },
+    "frequency_required": {
+      "message": "Global Connect requires a carrier frequency."
+    },
+    "receiver_setup_failed": {
+      "message": "Failed to start the infrared receiver: {error}"
+    },
+    "transmission_failed": {
+      "message": "Failed to send the infrared command: {error}"
     }
-  },
-  "title": "Global Connect"
+  }
 }
 

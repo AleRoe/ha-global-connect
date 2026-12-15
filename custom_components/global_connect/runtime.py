@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
@@ -10,6 +11,8 @@ from .api import GlobalConnectClient
 from .models import Capability, IrMode, ModuleType, SerialConfiguration
 
 UpdateCallback = Callable[[], None]
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -24,6 +27,7 @@ class GlobalConnectRuntime:
     serial_configuration: SerialConfiguration | None = None
     _listeners: set[UpdateCallback] = field(default_factory=set)
     _unsubscribers: list[Callable[[], None]] = field(default_factory=list)
+    _unavailable_logged: bool = False
 
     @property
     def available(self) -> bool:
@@ -64,7 +68,7 @@ class GlobalConnectRuntime:
             raise ValueError("Global Connect endpoint reported no functional module")
 
         self._unsubscribers.append(
-            self.client.async_add_availability_callback(lambda _available: self._notify()),
+            self.client.async_add_availability_callback(self._handle_availability),
         )
 
         if self.module_type is ModuleType.RELAY:
@@ -131,3 +135,14 @@ class GlobalConnectRuntime:
         """Notify entity listeners."""
         for callback in tuple(self._listeners):
             callback()
+
+    def _handle_availability(self, available: bool) -> None:  # noqa: FBT001
+        """Log availability transitions once and notify runtime listeners."""
+        if available:
+            if self._unavailable_logged:
+                _LOGGER.info("The Global Connect module is available again")
+                self._unavailable_logged = False
+        elif not self._unavailable_logged:
+            _LOGGER.info("The Global Connect module is unavailable")
+            self._unavailable_logged = True
+        self._notify()

@@ -131,6 +131,80 @@ async def test_user_flow_duplicate(hass: HomeAssistant) -> None:
     assert result["reason"] == "already_configured"
 
 
+async def test_reconfigure_flow_success(hass: HomeAssistant) -> None:
+    """Validate the new endpoint, preserve identity data, and reload the entry."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Old module",
+        unique_id=MAC,
+        data={CONF_HOST: "192.0.2.20", CONF_PORT: DEFAULT_PORT, CONF_MAC: MAC},
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+
+    with (
+        patch.object(config_flow, "_async_probe", AsyncMock(return_value=PROBE)),
+        patch("custom_components.global_connect.async_setup_entry", AsyncMock()),
+    ):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {CONF_HOST: HOST, CONF_PORT: DEFAULT_PORT, CONF_MAC: MAC}
+    assert entry.title == f"Global Connect IR ({HOST})"
+
+
+async def test_reconfigure_flow_invalid_port_recovers(hass: HomeAssistant) -> None:
+    """Keep the reconfigure form open until a valid endpoint is supplied."""
+    entry = MockConfigEntry(domain=DOMAIN, data=USER_INPUT)
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_HOST: HOST, CONF_PORT: 0},
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_PORT: "invalid_port"}
+
+
+@pytest.mark.parametrize(
+    ("error", "error_key"),
+    [
+        (GlobalConnectConnectionError("offline"), "cannot_connect"),
+        (ValueError("unsupported"), "unsupported_device"),
+    ],
+)
+async def test_reconfigure_probe_error(
+    hass: HomeAssistant,
+    error: Exception,
+    error_key: str,
+) -> None:
+    """Report endpoint validation failures without changing the saved entry."""
+    entry = MockConfigEntry(domain=DOMAIN, data=USER_INPUT)
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    with patch.object(config_flow, "_async_probe", AsyncMock(side_effect=error)):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error_key}
+
+
+async def test_reconfigure_rejects_another_entry_endpoint(hass: HomeAssistant) -> None:
+    """Do not allow reconfiguration to claim another entry's host and port."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_HOST: "192.0.2.20", CONF_PORT: DEFAULT_PORT},
+    )
+    entry.add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, data=USER_INPUT).add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
 async def test_dhcp_flow_success(hass: HomeAssistant) -> None:
     """Confirm DHCP discovery and create an entry with its MAC unique ID."""
     with patch.object(config_flow, "_async_probe", AsyncMock(return_value=PROBE)):

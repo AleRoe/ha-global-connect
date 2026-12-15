@@ -1,10 +1,10 @@
 {
   "domain": "global_connect",
-  "name": "Global Connect",
+  "name": "Global Caché Global Connect",
   "categories": ["hubs_protocols"],
   "codeowners": ["@AleRoe"],
   "config_flow": true,
-  "connectivity": ["network", "serial"],
+  "connectivity": ["network"],
   "dependencies": ["dhcp", "infrared", "usb"],
   "dhcp": [
     {"hostname": "globalcache_*"},

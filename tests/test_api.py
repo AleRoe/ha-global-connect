@@ -6,6 +6,7 @@ import asyncio
 import unittest
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -238,6 +239,17 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
             await self.client.async_get_version()
         self.assertEqual(await self.client.async_get_version(), "710-4003-05")
         self.assertEqual(attempts, 2)
+
+    async def test_reconnect_retries_and_recovers(self) -> None:
+        """Retry a lost subscribed connection and stop after recovery."""
+        self.client = GlobalConnectClient("127.0.0.1", 9)
+        self.client.async_connect = AsyncMock(
+            side_effect=[GlobalConnectConnectionError("offline"), None],
+        )
+        with patch("custom_components.global_connect.api.asyncio.sleep", AsyncMock()) as sleep:
+            await self.client._async_reconnect_loop()
+        sleep.assert_awaited_once()
+        self.assertEqual(self.client.async_connect.await_count, 2)
 
 
 if __name__ == "__main__":

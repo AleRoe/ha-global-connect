@@ -1,4 +1,4 @@
-# Global Connect for Home Assistant
+# Global Caché Global Connect for Home Assistant
 
 An asynchronous custom integration for [Global Caché](https://www.globalcache.com/)
 Global Connect modules using the documented Unified TCP API.
@@ -29,7 +29,7 @@ The integration reads `getdevices` and, for IR hardware, `get_IR` at setup. Enti
 1. Open **Settings > Marketplace**.
 2. Open the menu and choose **Custom repositories**.
 3. Add `https://github.com/AleRoe/ha-global-connect` as an **Integration** repository.
-4. Open **Global Connect** and select **Download**.
+4. Open **Global Caché Global Connect** and select **Download**.
 5. Restart Home Assistant if Marketplace requests it.
 
 On Home Assistant 2026.11 and newer, the built-in Marketplace replaces the former HACS custom integration while retaining the same repository layout and `hacs.json` metadata.
@@ -42,9 +42,17 @@ Copy `custom_components/global_connect` into the Home Assistant configuration di
 
 ## Configuration
 
-Open **Settings > Devices & services > Add integration > Global Connect** and enter the hostname or IP address of one module. The config flow connects to TCP port 4998, reads the firmware and capabilities, and refuses endpoints that do not report a functional module.
+Open **Settings > Devices & services > Add integration > Global Caché Global Connect** and enter the hostname or IP address of one module. The config flow connects to TCP port 4998, reads the firmware and capabilities, and refuses endpoints that do not report a functional module.
 
 DHCP discovery matches the documented `GlobalCache_*` hostname. Discovery uses the DHCP data Home Assistant already collects; the integration does not start a competing network scanner.
+
+To move an existing entry to a new address or API port, open its config-entry
+menu and select **Reconfigure**. Home Assistant validates the new endpoint,
+keeps the existing entry identity and entity history, and reloads the entry.
+The Unified TCP API has no stable hardware identifier, so manual reconfiguration
+can confirm that the endpoint is compatible but cannot prove that it is the same
+physical module. Pointing an entry at a different compatible module will
+therefore retain the original device and entity history.
 
 ### GC232 serial configuration
 
@@ -58,6 +66,7 @@ The GC232 then appears under **Settings > Connectivity > Serial** as an integrat
 - A persistent reader separates command responses from unsolicited state and IR messages.
 - Relay and notification-enabled sensor ports use TCP `notify` subscriptions.
 - Lost connections reconnect with bounded exponential backoff and restore connection-scoped subscriptions.
+- Availability loss and recovery are logged once per transition instead of on every failed update.
 - IR receiver ports use one dedicated TCP session each because current firmware reports received codes as port 1 regardless of the actual input. Session context preserves the correct entity association.
 - IR commands use Home Assistant's native `infrared` domain. Device-specific IR integrations can therefore use the GCIR3 without this integration inventing or storing command names.
 - A loaded GC232 is registered with Home Assistant's serial-port scanner. Saved serial options are compared with the module's reported settings and are only written when they differ.
@@ -74,7 +83,8 @@ The GC232 then appears under **Settings > Connectivity > Serial** as an integrat
 - The Unified TCP API does not expose a stable hardware identifier. DHCP-discovered
   entries use the MAC address supplied by Home Assistant; manual entries prevent
   duplicates by matching host and port. The implication is that manually entering
-  the same module once by hostname and once by IP cannot be detected as a duplicate.
+  the same module once by hostname and once by IP cannot be detected as a duplicate,
+  and a manually reconfigured entry cannot verify physical-device continuity.
 - Brand images reuse the canonical Global Caché assets already published by the
   Home Assistant brands service for the GC-100 integration.
 

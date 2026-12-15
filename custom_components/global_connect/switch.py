@@ -11,6 +11,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .entity import GlobalConnectConfigEntry, GlobalConnectEntity
 from .models import ModuleType
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -37,7 +39,8 @@ class GlobalConnectRelay(GlobalConnectEntity, SwitchEntity):
         self._port = port
         identity = entry.unique_id or entry.entry_id
         self._attr_unique_id = f"{identity}_relay_{port}"
-        self._attr_name = f"Relay {port}"
+        self._attr_translation_key = "relay"
+        self._attr_translation_placeholders = {"number": str(port)}
 
     @property
     def is_on(self) -> bool | None:

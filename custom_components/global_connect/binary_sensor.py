@@ -12,6 +12,7 @@ from .entity import GlobalConnectConfigEntry, GlobalConnectEntity
 from .models import IrMode, ModuleType
 
 SCAN_INTERVAL = timedelta(seconds=30)
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
@@ -46,7 +47,8 @@ class GlobalConnectBinarySensor(GlobalConnectEntity, BinarySensorEntity):
         self._mode = mode
         identity = entry.unique_id or entry.entry_id
         self._attr_unique_id = f"{identity}_sensor_{port}"
-        self._attr_name = f"Sensor input {port}"
+        self._attr_translation_key = "sensor_input"
+        self._attr_translation_placeholders = {"number": str(port)}
         self._attr_should_poll = mode is IrMode.SENSOR
 
     @property

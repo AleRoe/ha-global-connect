@@ -174,6 +174,39 @@ class GlobalConnectConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="unsupported_device")
         return await self.async_step_confirm()
 
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        """Change the address of an existing Global Connect entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            port = user_input[CONF_PORT]
+            if not 1 <= port <= 65_535:
+                errors[CONF_PORT] = "invalid_port"
+            else:
+                self._async_abort_entries_match({CONF_HOST: host, CONF_PORT: port})
+                try:
+                    probe = await _async_probe(host, port)
+                except GlobalConnectError:
+                    errors["base"] = "cannot_connect"
+                except ValueError:
+                    errors["base"] = "unsupported_device"
+                else:
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        title=f"{probe.title} ({host})",
+                        data_updates={CONF_HOST: host, CONF_PORT: port},
+                    )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, entry.data),
+            errors=errors,
+        )
+
     async def async_step_confirm(
         self,
         user_input: dict[str, Any] | None = None,
